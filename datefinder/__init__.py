@@ -13,8 +13,9 @@ class DateFinder(object):
     Locates dates in a text
     """
 
-    def __init__(self, base_date=None):
-        self.base_date = base_date
+    def __init__(self, base_date):
+        """TODO: Implement this function"""
+        pass
 
     def find_dates(self, text, source=False, index=False, strict=False):
 
