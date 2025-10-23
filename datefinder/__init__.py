@@ -37,17 +37,15 @@ class DateFinder(object):
             yield returnables
 
     def _find_and_replace(self, date_string, captures):
+
+        date_string = date_string.lower()
         """
         :warning: when multiple tz matches exist the last sorted capture will trump
         :param date_string:
         :return: date_string, tz_string
         """
-        # add timezones to replace
-        cloned_replacements = copy.copy(REPLACEMENTS)  # don't mutate
         for tz_string in captures.get('timezones', []):
             cloned_replacements.update({tz_string: ' '})
-
-        date_string = date_string.lower()
         for key, replacement in cloned_replacements.items():
             # we really want to match all permutations of the key surrounded by whitespace chars except one
             # for example: consider the key = 'to'
@@ -58,6 +56,8 @@ class DateFinder(object):
             date_string = re.sub(r'(^|\s)' + key + r'(\s|$)', replacement, date_string, flags=re.IGNORECASE)
 
         return date_string, self._pop_tz_string(sorted(captures.get('timezones', [])))
+        # add timezones to replace
+        cloned_replacements = copy.copy(REPLACEMENTS)  # don't mutate
 
     def _pop_tz_string(self, list_of_timezones):
         try:
