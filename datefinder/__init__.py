@@ -60,13 +60,10 @@ class DateFinder(object):
         return date_string, self._pop_tz_string(sorted(captures.get('timezones', [])))
 
     def _pop_tz_string(self, list_of_timezones):
-        try:
-            tz_string = list_of_timezones.pop()
-            # make sure it's not a timezone we
-            # want replaced with better abbreviation
-            return TIMEZONE_REPLACEMENTS.get(tz_string, tz_string)
-        except IndexError:
-            return ''
+        """TODO: Implement this function"""
+        if list_of_timezones:
+            return list_of_timezones[-1]
+        return None
 
     def _add_tzinfo(self, datetime_obj, tz_string):
         """
