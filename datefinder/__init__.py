@@ -17,24 +17,7 @@ class DateFinder(object):
         self.base_date = base_date
 
     def find_dates(self, text, source=False, index=False, strict=False):
-
-        for date_string, indices, captures in self.extract_date_strings(text, strict=strict):
-
-            as_dt = self.parse_date_string(date_string, captures)
-            if as_dt is None:
-                ## Dateutil couldn't make heads or tails of it
-                ## move on to next
-                continue
-
-            returnables = (as_dt,)
-            if source:
-                returnables = returnables + (date_string,)
-            if index:
-                returnables = returnables + (indices,)
-
-            if len(returnables) == 1:
-                returnables = returnables[0]
-            yield returnables
+        pass
 
     def _find_and_replace(self, date_string, captures):
         """
