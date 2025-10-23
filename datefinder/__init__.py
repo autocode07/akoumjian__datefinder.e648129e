@@ -117,30 +117,23 @@ class DateFinder(object):
         range_strings = list()
         found_range = False
         for range_match in RANGE_REGEX.finditer(text):
-            # Parse datetime 1 and datetime 2 recursively
-            range_captures = range_match.capturesdict()
             dt1 = range_captures.get("dt1", [])
-            dt2 = range_captures.get("dt2", [])
 
             for dt1_str in dt1:
                 range_strings.extend(self.extract_date_strings(dt1_str, strict=strict))
 
             for dt2_str in dt2:
                 range_strings.extend(self.extract_date_strings(dt2_str, strict=strict))
-            
+        
             found_range = True
 
         for range_string in range_strings:
             yield range_string
-        
+    
         # Try to match regular datetimes if no ranges have been found
         if not found_range:
             for match in DATE_REGEX.finditer(text):
-                match_str = match.group(0)
                 indices = match.span(0)
-
-                ## Get individual group matches
-                captures = match.capturesdict()
                 # time = captures.get('time')
                 digits = captures.get('digits')
                 # digits_modifiers = captures.get('digits_modifiers')
@@ -164,10 +157,9 @@ class DateFinder(object):
                 ## sanitize date string
                 ## replace unhelpful whitespace characters with single whitespace
                 match_str = re.sub(r'[\n\t\s\xa0]+', ' ', match_str)
-                match_str = match_str.strip(STRIP_CHARS)
 
                 ## Save sanitized source string
-                yield match_str, indices, captures            
+                yield match_str, indices, captures
 
 
 def find_dates(
