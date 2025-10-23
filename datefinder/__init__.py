@@ -75,11 +75,25 @@ class DateFinder(object):
         :param datetime_obj: naive datetime object
         :return: datetime object with tzinfo
         """
-        if datetime_obj is None:
-            return None
-
-        tzinfo_match = tz.gettz(tz_string)
-        return datetime_obj.replace(tzinfo=tzinfo_match)
+        if not tz_string:
+            return datetime_obj
+    
+        try:
+            # Parse the timezone string using dateutil
+            tzinfo = tz.gettz(tz_string)
+        
+            # If dateutil couldn't parse it, try to parse it as an offset
+            if tzinfo is None:
+                # Handle common timezone formats that dateutil might miss
+                tzinfo = parser.parse(tz_string).tzinfo
+            
+            if tzinfo is not None:
+                return datetime_obj.replace(tzinfo=tzinfo)
+        except (ValueError, TypeError):
+            # If parsing fails, return the original datetime
+            pass
+    
+        return datetime_obj
 
     def parse_date_string(self, date_string, captures):
         # For well formatted string, we can already let dateutils parse them
