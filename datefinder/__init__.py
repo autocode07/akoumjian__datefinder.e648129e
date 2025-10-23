@@ -96,13 +96,6 @@ class DateFinder(object):
             ## < 3 tends to be garbage
             if len(date_string) < 3:
                 return None
-
-            try:
-                logger.debug('Parsing {0} with dateutil'.format(date_string))
-                as_dt = parser.parse(date_string, default=self.base_date)
-            except Exception as e:
-                logger.debug(e)
-                as_dt = None
             if tz_string:
                 as_dt = self._add_tzinfo(as_dt, tz_string)
         return as_dt
