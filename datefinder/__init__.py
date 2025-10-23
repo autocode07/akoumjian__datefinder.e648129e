@@ -112,7 +112,6 @@ class DateFinder(object):
         Scans text for possible datetime strings and extracts them
         :param strict: Strict mode will only return dates sourced with day, month, and year
         """
-
         # Try to find ranges first
         range_strings = list()
         found_range = False
@@ -127,47 +126,18 @@ class DateFinder(object):
 
             for dt2_str in dt2:
                 range_strings.extend(self.extract_date_strings(dt2_str, strict=strict))
-            
+        
             found_range = True
 
         for range_string in range_strings:
             yield range_string
-        
+    
         # Try to match regular datetimes if no ranges have been found
         if not found_range:
             for match in DATE_REGEX.finditer(text):
-                match_str = match.group(0)
-                indices = match.span(0)
-
-                ## Get individual group matches
+                match_str = match.group()
                 captures = match.capturesdict()
-                # time = captures.get('time')
-                digits = captures.get('digits')
-                # digits_modifiers = captures.get('digits_modifiers')
-                # days = captures.get('days')
-                months = captures.get('months')
-                # timezones = captures.get('timezones')
-                # delimiters = captures.get('delimiters')
-                # time_periods = captures.get('time_periods')
-                # extra_tokens = captures.get('extra_tokens')
-
-                if strict:
-                    complete = False
-                    if len(digits) == 3:  # 12-05-2015
-                        complete = True
-                    elif (len(months) == 1) and (len(digits) == 2):  # 19 February 2013 year 09:10
-                        complete = True
-
-                    if not complete:
-                        continue
-
-                ## sanitize date string
-                ## replace unhelpful whitespace characters with single whitespace
-                match_str = re.sub(r'[\n\t\s\xa0]+', ' ', match_str)
-                match_str = match_str.strip(STRIP_CHARS)
-
-                ## Save sanitized source string
-                yield match_str, indices, captures            
+                yield (match_str, captures)
 
 
 def find_dates(
