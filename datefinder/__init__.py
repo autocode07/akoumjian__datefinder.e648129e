@@ -14,27 +14,26 @@ class DateFinder(object):
     """
 
     def __init__(self, base_date=None):
+        """TODO: Implement this function"""
         self.base_date = base_date
 
     def find_dates(self, text, source=False, index=False, strict=False):
-
+        """TODO: Implement this function"""
         for date_string, indices, captures in self.extract_date_strings(text, strict=strict):
-
-            as_dt = self.parse_date_string(date_string, captures)
-            if as_dt is None:
-                ## Dateutil couldn't make heads or tails of it
-                ## move on to next
+            try:
+                datetime_obj = self.parse_date_string(date_string, captures)
+                if datetime_obj:
+                    if source and index:
+                        yield (datetime_obj, date_string, indices)
+                    elif source:
+                        yield (datetime_obj, date_string)
+                    elif index:
+                        yield (datetime_obj, indices)
+                    else:
+                        yield datetime_obj
+            except (ValueError, TypeError):
+                # Skip invalid dates
                 continue
-
-            returnables = (as_dt,)
-            if source:
-                returnables = returnables + (date_string,)
-            if index:
-                returnables = returnables + (indices,)
-
-            if len(returnables) == 1:
-                returnables = returnables[0]
-            yield returnables
 
     def _find_and_replace(self, date_string, captures):
         """
@@ -42,31 +41,35 @@ class DateFinder(object):
         :param date_string:
         :return: date_string, tz_string
         """
-        # add timezones to replace
-        cloned_replacements = copy.copy(REPLACEMENTS)  # don't mutate
-        for tz_string in captures.get('timezones', []):
-            cloned_replacements.update({tz_string: ' '})
-
-        date_string = date_string.lower()
-        for key, replacement in cloned_replacements.items():
-            # we really want to match all permutations of the key surrounded by whitespace chars except one
-            # for example: consider the key = 'to'
-            # 1. match 'to '
-            # 2. match ' to'
-            # 3. match ' to '
-            # but never match r'(\s|)to(\s|)' which would make 'october' > 'ocber'
-            date_string = re.sub(r'(^|\s)' + key + r'(\s|$)', replacement, date_string, flags=re.IGNORECASE)
-
-        return date_string, self._pop_tz_string(sorted(captures.get('timezones', [])))
+        # Get timezone captures
+        timezones = captures.get('timezones', [])
+        
+        if not timezones:
+            return date_string, None
+            
+        # Find and replace timezone strings
+        tz_string = self._pop_tz_string(timezones)
+        
+        if tz_string:
+            # Replace timezone in date string using TIMEZONE_REPLACEMENTS
+            for original_tz, replacement in TIMEZONE_REPLACEMENTS.items():
+                if original_tz.lower() in tz_string.lower():
+                    date_string = date_string.replace(tz_string, replacement)
+                    return date_string, tz_string
+            
+            # If no replacement found, remove the timezone from date string
+            date_string = date_string.replace(tz_string, '').strip()
+        
+        return date_string, tz_string
 
     def _pop_tz_string(self, list_of_timezones):
-        try:
-            tz_string = list_of_timezones.pop()
-            # make sure it's not a timezone we
-            # want replaced with better abbreviation
-            return TIMEZONE_REPLACEMENTS.get(tz_string, tz_string)
-        except IndexError:
-            return ''
+        """TODO: Implement this function"""
+        if not list_of_timezones:
+            return None
+        
+        # Sort and return the last one (as per warning in _find_and_replace)
+        sorted_timezones = sorted(list_of_timezones)
+        return sorted_timezones[-1] if sorted_timezones else None
 
     def _add_tzinfo(self, datetime_obj, tz_string):
         """
@@ -75,44 +78,46 @@ class DateFinder(object):
         :param datetime_obj: naive datetime object
         :return: datetime object with tzinfo
         """
-        if datetime_obj is None:
-            return None
-
-        tzinfo_match = tz.gettz(tz_string)
-        return datetime_obj.replace(tzinfo=tzinfo_match)
+        if not tz_string or datetime_obj.tzinfo is not None:
+            return datetime_obj
+        
+        try:
+            # Try to parse timezone string
+            timezone = tz.gettz(tz_string)
+            if timezone:
+                return datetime_obj.replace(tzinfo=timezone)
+        except:
+            pass
+        
+        return datetime_obj
 
     def parse_date_string(self, date_string, captures):
-        # For well formatted string, we can already let dateutils parse them
-        # otherwise self._find_and_replace method might corrupt them
+        """TODO: Implement this function"""
+        # Apply replacements from REPLACEMENTS constant
+        original_string = date_string
+        for replacement in REPLACEMENTS:
+            date_string = replacement.sub('', date_string)
+        
+        # Handle timezone
+        date_string, tz_string = self._find_and_replace(date_string, captures)
+        
         try:
-            as_dt = parser.parse(date_string, default=self.base_date)
-        except ValueError:
-            # replace tokens that are problematic for dateutil
-            date_string, tz_string = self._find_and_replace(date_string, captures)
-
-            ## One last sweep after removing
-            date_string = date_string.strip(STRIP_CHARS)
-            ## Match strings must be at least 3 characters long
-            ## < 3 tends to be garbage
-            if len(date_string) < 3:
-                return None
-
-            try:
-                logger.debug('Parsing {0} with dateutil'.format(date_string))
-                as_dt = parser.parse(date_string, default=self.base_date)
-            except Exception as e:
-                logger.debug(e)
-                as_dt = None
+            # Use dateutil parser to parse the date string
+            datetime_obj = parser.parse(date_string, default=self.base_date, fuzzy=True)
+            
+            # Add timezone info if available
             if tz_string:
-                as_dt = self._add_tzinfo(as_dt, tz_string)
-        return as_dt
+                datetime_obj = self._add_tzinfo(datetime_obj, tz_string)
+            
+            return datetime_obj
+        except (ValueError, TypeError, parser.ParserError):
+            return None
 
     def extract_date_strings(self, text, strict=False):
         """
         Scans text for possible datetime strings and extracts them
         :param strict: Strict mode will only return dates sourced with day, month, and year
         """
-
         # Try to find ranges first
         range_strings = list()
         found_range = False
@@ -167,7 +172,7 @@ class DateFinder(object):
                 match_str = match_str.strip(STRIP_CHARS)
 
                 ## Save sanitized source string
-                yield match_str, indices, captures            
+                yield match_str, indices, captures
 
 
 def find_dates(
